@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#f1f7ff">
+  <title>Einmaleins-Abenteuer</title>
+  <style>
+    :root {
+      --ink: #18324b;
+      --blue: #2878d0;
+      --blue-dark: #175eaa;
+      --green: #168353;
+      --red: #c83d4d;
+      --paper: #ffffff;
+      --bg: #f1f7ff;
+      --muted: #60758a;
+      --line: #dce8f4;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: 20px 14px;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 15%, #d9ecff 0 7%, transparent 7.2%),
+        radial-gradient(circle at 90% 82%, #e2f6e9 0 8%, transparent 8.2%),
+        var(--bg);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    .app {
+      width: min(760px, 100%);
+      padding: clamp(18px, 4vw, 34px);
+      border: 1px solid #e3edf7;
+      border-radius: 26px;
+      background: var(--paper);
+      box-shadow: 0 18px 55px #21486b1a;
+    }
+
+    header { text-align: center; margin-bottom: 20px; }
+    .mascot { font-size: 2.25rem; line-height: 1; }
+
+    h1 {
+      margin: 8px 0 4px;
+      color: #194d7c;
+      font-size: clamp(1.55rem, 5vw, 2.15rem);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+
+    .progress-wrap { margin: 0 0 18px; }
+
+    .progress-copy {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: .9rem;
+      font-weight: 650;
+    }
+
+    .track, .timer-track {
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e8eff6;
+    }
+
+    .bar {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #42a4ef, #45c58a);
+      transition: width .25s ease;
+    }
+
+    .timer-area { margin-bottom: 16px; }
+
+    .timer-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 7px;
+      font-size: .92rem;
+      font-weight: 750;
+    }
+
+    #timerText {
+      color: var(--blue-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-track { height: 11px; }
+
+    #timerBar {
+      height: 100%;
+      width: 100%;
+      border-radius: inherit;
+      background: #48a6e8;
+      transition: width .08s linear, background .2s ease;
+    }
+
+    #timerBar.urgent { background: #ef9b38; }
+    #timerBar.critical { background: var(--red); }
+
+    .game-panel {
+      padding: clamp(18px, 4vw, 30px);
+      border-radius: 20px;
+      background: #f7fbff;
+      text-align: center;
+    }
+
+    #roundToast {
+      min-height: 26px;
+      margin-bottom: 6px;
+      color: #47718f;
+      font-size: .92rem;
+      font-weight: 750;
+    }
+
+    #question {
+      margin: 4px 0 20px;
+      color: #173e63;
+      font-size: clamp(2.7rem, 12vw, 4.4rem);
+      font-weight: 850;
+      letter-spacing: .02em;
+      line-height: 1.1;
+    }
+
+    #question.solution { color: var(--red); }
+
+    .answer-row {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      gap: 10px;
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+    }
+
+    input {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 56px;
+      padding: 9px 12px;
+      border: 2px solid #c7d9e9;
+      border-radius: 14px;
+      outline: none;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+      font-size: 1.35rem;
+      font-weight: 750;
+      text-align: center;
+    }
+
+    input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px #2878d022;
+    }
+
+    button {
+      min-height: 56px;
+      padding: 11px 18px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--blue);
+      color: white;
+      cursor: pointer;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      transition: background .15s ease, transform .15s ease;
+      touch-action: manipulation;
+    }
+
+    button:hover { background: var(--blue-dark); }
+    button:active { transform: scale(.98); }
+    button:focus-visible { outline: 3px solid #f3b642; outline-offset: 3px; }
+    button:disabled { opacity: .6; cursor: default; }
+
+    #retryButton {
+      width: 100%;
+      max-width: 430px;
+      background: var(--blue);
+    }
+
+    #retryButton:hover { background: var(--blue-dark); }
+
+    #feedback {
+      min-height: 28px;
+      margin: 13px 0 0;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    #feedback.good { color: var(--green); }
+    #feedback.bad { color: var(--red); }
+
+    .hint {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: .84rem;
+    }
+
+    /* Spielstand steht unter dem Spielfeld */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+      margin-top: 16px;
+    }
+
+    .stat {
+      min-width: 0;
+      padding: 10px 7px;
+      border-radius: 14px;
+      background: #f4f8fc;
+      text-align: center;
+    }
+
+    .stat-label {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--muted);
+      font-size: .75rem;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .results { text-align: center; }
+
+    .results h2 {
+      margin: 4px 0 8px;
+      color: #194d7c;
+      font-size: clamp(1.7rem, 5vw, 2.2rem);
+    }
+
+    .results-intro { margin: 0 0 20px; color: var(--muted); }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 18px 0 24px;
+      text-align: left;
+    }
+
+    .result-card {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: #f8fbfe;
+    }
+
+    .result-card span { display: block; color: var(--muted); font-size: .82rem; }
+    .result-card strong { display: block; margin-top: 5px; font-size: 1.25rem; }
+
+    #restart { background: var(--green); }
+    #restart:hover { background: #116b43; }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 540px) {
+      body {
+        display: block;
+        min-height: 100vh;
+        min-height: 100svh;
+        padding: 10px;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        scroll-padding-bottom: 24px;
+      }
+
+      .app {
+        width: 100%;
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 16px;
+        border-radius: 21px;
+      }
+
+      header { margin-bottom: 15px; }
+      .mascot { font-size: 2rem; }
+      h1 { margin-top: 6px; }
+      .subtitle { font-size: .88rem; }
+
+      .progress-wrap { margin-bottom: 14px; }
+      .timer-area { margin-bottom: 13px; }
+
+      .game-panel {
+        padding: 16px 12px;
+        border-radius: 17px;
+      }
+
+      #question {
+        margin: 4px 0 16px;
+        font-size: clamp(2.6rem, 13vw, 3.8rem);
+      }
+
+      .answer-row { gap: 8px; }
+
+      input {
+        min-height: 54px;
+        font-size: 1.25rem;
+      }
+
+      .answer-row button {
+        flex: 0 0 auto;
+        min-width: 122px;
+        min-height: 54px;
+        padding: 10px 13px;
+        white-space: nowrap;
+      }
+
+      #retryButton {
+        min-height: 54px;
+        padding: 10px 12px;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 13px;
+      }
+
+      .stat { padding: 8px 6px; }
+      .stat-label { font-size: .72rem; }
+      .stat-value { font-size: 1rem; }
+    }
+
+    @media (max-width: 350px) {
+      .app { padding: 12px; }
+      .answer-row button { min-width: 108px; padding-inline: 9px; }
+      .game-panel { padding-inline: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="mascot" aria-hidden="true">🦉</div>
+      <h1>Einmaleins-Abenteuer</h1>
+      <p class="subtitle">Schaffst du alle Aufgaben? Du hast jeweils 6 Sekunden!</p>
+    </header>
+
+    <section id="game" aria-label="Einmaleins-Spiel">
+      <div class="progress-wrap" aria-label="Rundenfortschritt">
+        <div class="progress-copy">
+          <span>Aufgaben dieser Runde</span>
+          <span id="progressText">0 von 64</span>
+        </div>
+        <div class="track"><div class="bar" id="progressBar"></div></div>
+      </div>
+
+      <div class="timer-area" aria-label="Verbleibende Antwortzeit">
+        <div class="timer-line">
+          <span>⏱️ Zeit zum Antworten</span>
+          <span id="timerText" aria-live="off">6,0 s</span>
+        </div>
+        <div class="timer-track"><div id="timerBar"></div></div>
+      </div>
+
+      <div class="game-panel">
+        <div id="roundToast" aria-live="polite"></div>
+        <div id="question" aria-live="polite">2 × 2 = ?</div>
+
+        <form id="answerForm" class="answer-row" autocomplete="off">
+          <input id="answer" type="number" inputmode="numeric" aria-label="Deine Antwort">
+          <button id="checkButton" type="submit">Prüfen ✓</button>
+        </form>
+
+        <button id="retryButton" type="button" hidden>Aufgabe nochmal stellen</button>
+
+        <p id="feedback" aria-live="assertive"></p>
+        <p class="hint">Du kannst auch die Enter-Taste drücken.</p>
+      </div>
+
+      <div class="stats" aria-label="Spielstand">
+        <div class="stat"><span class="stat-label">Runde</span><span class="stat-value" id="roundStat">1</span></div>
+        <div class="stat"><span class="stat-label">Richtig</span><span class="stat-value" id="rightStat">0</span></div>
+        <div class="stat"><span class="stat-label">Falsch</span><span class="stat-value" id="wrongStat">0</span></div>
+        <div class="stat"><span class="stat-label">Gesamtzeit</span><span class="stat-value" id="totalStat">0:00</span></div>
+      </div>
+    </section>
+
+    <section id="results" class="results" hidden aria-live="polite">
+      <div class="mascot" aria-hidden="true">🎉</div>
+      <h2>Großartig gespielt!</h2>
+      <p class="results-intro">Du hast eine ganze Runde ohne Fehler geschafft!</p>
+
+      <div class="result-grid">
+        <div class="result-card"><span>Gesamtzeit inkl. Strafsekunden</span><strong id="finalTotal">0:00</strong></div>
+        <div class="result-card"><span>Strafsekunden</span><strong id="finalPenalty">0 s</strong></div>
+        <div class="result-card"><span>Richtige Versuche</span><strong id="finalRight">0</strong></div>
+        <div class="result-card"><span>Falsche Versuche &amp; Zeitabläufe</span><strong id="finalWrong">0</strong></div>
+        <div class="result-card"><span>Gespielte Runden</span><strong id="finalRounds">0</strong></div>
+        <div class="result-card"><span>Antwortzeit ohne Strafsekunden</span><strong id="finalElapsed">0:00</strong></div>
+      </div>
+
+      <button id="restart" type="button">Noch einmal spielen ↻</button>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const LIMIT_MS = 6000;
+      const PENALTY_SECONDS = 10;
+
+      const game = document.getElementById("game");
+      const results = document.getElementById("results");
+      const form = document.getElementById("answerForm");
+      const answerInput = document.getElementById("answer");
+      const checkButton = document.getElementById("checkButton");
+      const retryButton = document.getElementById("retryButton");
+      const questionEl = document.getElementById("question");
+      const feedbackEl = document.getElementById("feedback");
+      const roundToast = document.getElementById("roundToast");
+      const timerText = document.getElementById("timerText");
+      const timerBar = document.getElementById("timerBar");
+      const progressText = document.getElementById("progressText");
+      const progressBar = document.getElementById("progressBar");
+
+      let deck, taskIndex, currentTask, roundNumber;
+      let rightCount, wrongCount, elapsedMs, penaltySeconds;
+      let wrongTasksThisRound, active, locked;
+      let attemptStartedAt, timeoutId, timerId;
+
+      function shuffle(items) {
+        const copy = items.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function formatTime(seconds) {
+        const whole = Math.max(0, Math.floor(seconds));
+        const minutes = Math.floor(whole / 60);
+        const remaining = String(whole % 60).padStart(2, "0");
+        return `${minutes}:${remaining}`;
+      }
+
+      function totalSeconds() {
+        return elapsedMs / 1000 + penaltySeconds;
+      }
+
+      function updateStats() {
+        document.getElementById("roundStat").textContent = roundNumber;
+        document.getElementById("rightStat").textContent = rightCount;
+        document.getElementById("wrongStat").textContent = wrongCount;
+        document.getElementById("totalStat").textContent = formatTime(totalSeconds());
+      }
+
+      function updateProgress() {
+        const completed = Math.min(taskIndex, deck.length);
+        progressText.textContent = `${completed} von ${deck.length}`;
+        progressBar.style.width = `${deck.length ? (completed / deck.length) * 100 : 0}%`;
+      }
+
+      function stopTimer() {
+        clearTimeout(timeoutId);
+        clearInterval(timerId);
+      }
+
+      function displayTimer(remaining) {
+        const seconds = Math.max(0, remaining / 1000);
+        timerText.textContent = `${seconds.toFixed(1).replace(".", ",")} s`;
+        const percent = Math.max(0, Math.min(100, (remaining / LIMIT_MS) * 100));
+        timerBar.style.width = `${percent}%`;
+        timerBar.classList.toggle("urgent", seconds <= 3 && seconds > 1);
+        timerBar.classList.toggle("critical", seconds <= 1);
+      }
+
+      function focusAnswer() {
+        answerInput.focus({ preventScroll: true });
+
+        if (window.matchMedia("(max-width: 540px)").matches) {
+          window.setTimeout(() => {
+            answerInput.scrollIntoView({ behavior: "smooth", block: "center" });
+          }, 250);
+        }
+      }
+
+      function startAttemptTimer() {
+        attemptStartedAt = performance.now();
+        displayTimer(LIMIT_MS);
+
+        timerId = setInterval(() => {
+          if (!active || locked) return;
+          displayTimer(LIMIT_MS - (performance.now() - attemptStartedAt));
+        }, 50);
+
+        timeoutId = setTimeout(() => {
+          if (active && !locked) handleAnswer(null, true);
+        }, LIMIT_MS);
+      }
+
+      function presentTask() {
+        if (!active) return;
+
+        currentTask = deck[taskIndex];
+        questionEl.textContent = `${currentTask.a} × ${currentTask.b} = ?`;
+        questionEl.classList.remove("solution");
+        answerInput.value = "";
+        answerInput.disabled = false;
+        checkButton.disabled = false;
+        form.hidden = false;
+        retryButton.hidden = true;
+        feedbackEl.textContent = "";
+        feedbackEl.className = "";
+        updateProgress();
+        startAttemptTimer();
+        focusAnswer();
+      }
+
+      function showRound(round, count) {
+        roundToast.textContent = `🌟 Runde ${round} · ${count} ${count === 1 ? "Aufgabe" : "Aufgaben"}`;
+        window.setTimeout(() => {
+          if (active && roundNumber === round) roundToast.textContent = "";
+        }, 1000);
+      }
+
+      function beginRound(tasks) {
+        roundNumber += 1;
+        deck = shuffle(tasks);
+        taskIndex = 0;
+        wrongTasksThisRound = new Set();
+        showRound(roundNumber, deck.length);
+        updateStats();
+        updateProgress();
+
+        window.setTimeout(() => {
+          if (active) presentTask();
+        }, roundNumber === 1 ? 250 : 750);
+      }
+
+      function handleAnswer(value, timedOut) {
+        if (!active || locked) return;
+
+        const now = performance.now();
+        const responseTime = Math.min(LIMIT_MS, Math.max(0, now - attemptStartedAt));
+
+        if (!timedOut && now - attemptStartedAt >= LIMIT_MS) {
+          timedOut = true;
+          value = null;
+        }
+
+        if (!timedOut && (value === "" || !Number.isInteger(Number(value)))) {
+          feedbackEl.textContent = "Gib bitte eine ganze Zahl ein 🙂";
+          feedbackEl.className = "bad";
+          focusAnswer();
+          return;
+        }
+
+        locked = true;
+        stopTimer();
+        elapsedMs += responseTime;
+        answerInput.disabled = true;
+        checkButton.disabled = true;
+
+        if (!timedOut && Number(value) === currentTask.a * currentTask.b) {
+          rightCount += 1;
+          feedbackEl.textContent = "Richtig! Super gemacht! ⭐";
+          feedbackEl.className = "good";
+          updateStats();
+
+          window.setTimeout(() => {
+            if (!active) return;
+
+            taskIndex += 1;
+            locked = false;
+
+            if (taskIndex < deck.length) {
+              presentTask();
+            } else if (wrongTasksThisRound.size === 0) {
+              finishGame();
+            } else {
+              beginRound(Array.from(wrongTasksThisRound, key => {
+                const [a, b] = key.split(",").map(Number);
+                return { a, b };
+              }));
+            }
+          }, 650);
+        } else {
+          wrongCount += 1;
+          penaltySeconds += PENALTY_SECONDS;
+          wrongTasksThisRound.add(`${currentTask.a},${currentTask.b}`);
+
+          questionEl.textContent = `${currentTask.a} × ${currentTask.b} = ${currentTask.a * currentTask.b}`;
+          questionEl.classList.add("solution");
+
+          feedbackEl.textContent = timedOut
+            ? "Zeit abgelaufen! Hier ist die richtige Lösung:"
+            : "Leider falsch! Hier ist die richtige Lösung:";
+          feedbackEl.className = "bad";
+
+          form.hidden = true;
+          retryButton.hidden = false;
+          displayTimer(0);
+          updateStats();
+        }
+      }
+
+      function finishGame() {
+        active = false;
+        stopTimer();
+        game.hidden = true;
+        results.hidden = false;
+
+        document.getElementById("finalTotal").textContent = formatTime(totalSeconds());
+        document.getElementById("finalPenalty").textContent = `${penaltySeconds} s`;
+        document.getElementById("finalRight").textContent = rightCount;
+        document.getElementById("finalWrong").textContent = wrongCount;
+        document.getElementById("finalRounds").textContent = roundNumber;
+        document.getElementById("finalElapsed").textContent = formatTime(elapsedMs / 1000);
+      }
+
+      function newGame() {
+        stopTimer();
+
+        const allTasks = [];
+        // Faktoren 2 bis 9: 64 Aufgaben, einschließlich beider Reihenfolgen.
+        for (let a = 2; a <= 9; a++) {
+          for (let b = 2; b <= 9; b++) {
+            allTasks.push({ a, b });
+          }
+        }
+
+        roundNumber = 0;
+        rightCount = 0;
+        wrongCount = 0;
+        elapsedMs = 0;
+        penaltySeconds = 0;
+        active = true;
+        locked = false;
+
+        results.hidden = true;
+        game.hidden = false;
+        timerBar.className = "";
+        beginRound(allTasks);
+      }
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        if (!active || locked) return;
+        handleAnswer(answerInput.value, false);
+      });
+
+      retryButton.addEventListener("click", () => {
+        if (!active || !locked) return;
+        locked = false;
+        presentTask();
+      });
+
+      document.getElementById("restart").addEventListener("click", newGame);
+
+      newGame();
+    })();
+  </script>
+</body>
+</html>
